@@ -30,6 +30,9 @@ Banyak kesalahan bug bounty dimulai sebelum pengujian: subdomain salah, pengecua
 - No dependencies beyond Python 3.10+.
 - Local web UI (`scopeguard web`) — responsive, touch-friendly, PC + Android.
 - Install guide: [docs/install.md](docs/install.md)
+- **1.0.1 big patch:** Web API v1, presets, import/export, batch check,
+  local history. Every patch release is a major upgrade:
+  [docs/versioning.md](docs/versioning.md)
 
 ## Quick start
 
@@ -58,6 +61,13 @@ python -m scopeguard guard scope.json -o SCOPE-GUARD.md
 python -m scopeguard headers scope.json https://app.example.test/
 python -m scopeguard report --lang id --title "BOLA pada endpoint summary" -o report.md
 python -m scopeguard checklist --lang id
+
+# 1.0.1: presets, import/export, batch, history
+python -m scopeguard preset api -o scope.json
+python -m scopeguard import scope.txt --program "My Program" -o scope.json
+python -m scopeguard export scope.json --format csv
+python -m scopeguard check scope.json --file urls.txt --history history.jsonl
+python -m scopeguard history --file history.jsonl
 ```
 
 ## Example scope file

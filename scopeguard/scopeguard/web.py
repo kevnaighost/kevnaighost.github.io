@@ -9,7 +9,9 @@ from __future__ import annotations
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import __version__
 from .cli import Scope, check_url, validate_scope_data
+from .features import export_scope, get_preset, parse_import_text, preset_names
 
 PAGE = """<!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -43,11 +45,15 @@ Stay in scope. Prove impact with minimal evidence. Works on PC and Android, full
   "out_of_scope": ["admin.example.test"],
   "rules": ["Use only your own test accounts and dummy objects."]
 }</textarea>
+<label for="preset">Preset template (contoh, bukan izin / template only, not permission)</label>
+<select id="preset"><option value="">— pilih preset / choose preset —</option></select>
 <label for="url">URL yang mau dicek / URL to check</label>
 <input id="url" value="https://app.example.test/login" inputmode="url">
 <label for="lang">Bahasa / Language</label>
 <select id="lang"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
 <button id="go">Cek scope / Check scope</button>
+<button id="exportmd" type="button">Export scope guard (.md)</button>
+<button id="historybtn" type="button">Riwayat lokal / Local history</button>
 <div id="result"></div>
 </div>
 <div class="card"><p class="small">ScopeGuard tidak memberi izin menguji apa pun. Selalu baca scope dan aturan
@@ -71,6 +77,26 @@ $("go").onclick=async()=>{
       +"\\n"+d.url+"\\n"+(id?"Aturan yang cocok: ":"Matched rule: ")+(d.matched_rule||"-")
       +"\\n"+(id?"Alasan: ":"Reason: ")+d.reason+"\\nProgram: "+d.program;
   }catch(e){box.textContent="Error: "+e;}
+};
+fetch("/api/v1/presets").then(r=>r.json()).then(d=>{
+  window._presets=d.presets;
+  for(const n of Object.keys(d.presets)){const o=document.createElement("option");o.value=n;o.textContent=n;$("preset").appendChild(o);}
+}).catch(()=>{});
+$("preset").onchange=()=>{const n=$("preset").value;if(n&&window._presets)$("scope").value=JSON.stringify(window._presets[n],null,2);};
+$("exportmd").onclick=async()=>{
+  const r=await fetch("/api/v1/export",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({scope:$("scope").value,format:"md"})});
+  const d=await r.json();const box=$("result");box.style.display="block";
+  box.textContent=d.error?("ERROR\n"+d.error):d.text;
+};
+const _oldGo=$("go").onclick;
+$("go").onclick=async()=>{await _oldGo();
+  try{const h=JSON.parse(localStorage.getItem("scopeguard-history")||"[]");
+  h.push({time:new Date().toISOString(),url:$("url").value});localStorage.setItem("scopeguard-history",JSON.stringify(h.slice(-50)));}catch(e){}
+};
+$("historybtn").onclick=()=>{const box=$("result");box.style.display="block";
+  try{const h=JSON.parse(localStorage.getItem("scopeguard-history")||"[]");
+  box.textContent=h.length?h.map(x=>x.time+"  "+x.url).join("\n"):"Belum ada riwayat / No history yet";}catch(e){box.textContent="Error: "+e;}
 };
 </script></body></html>
 """
@@ -100,6 +126,77 @@ def api_check(payload: dict) -> dict:
             "matched_rule": pattern, "reason": reason}
 
 
+def _scope_from_payload(payload: dict):
+    raw = payload.get("scope", "")
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except json.JSONDecodeError as error:
+        return None, {"error": f"invalid scope JSON: line {error.lineno}, column {error.colno}"}
+    errors = validate_scope_data(data)
+    if errors:
+        return None, {"error": "invalid scope file: " + "; ".join(errors)}
+    scope = Scope(program=data["program"].strip(),
+                  in_scope=[x.strip().lower() for x in data.get("in_scope", [])],
+                  out_of_scope=[x.strip().lower() for x in data.get("out_of_scope", [])],
+                  rules=[x.strip() for x in data.get("rules", [])])
+    return (scope, data), None
+
+
+def api_validate(payload: dict) -> dict:
+    parsed, error = _scope_from_payload(payload)
+    if error:
+        return error
+    scope, _ = parsed
+    return {"valid": True, "program": scope.program, "in_scope": len(scope.in_scope),
+            "out_of_scope": len(scope.out_of_scope), "rules": len(scope.rules)}
+
+
+def api_batch(payload: dict) -> dict:
+    parsed, error = _scope_from_payload(payload)
+    if error:
+        return error
+    scope, _ = parsed
+    urls = payload.get("urls") or []
+    if isinstance(urls, str):
+        urls = [ln.strip() for ln in urls.splitlines() if ln.strip()]
+    results = []
+    for url in urls[:500]:
+        ok, pattern, reason = check_url(scope, str(url))
+        results.append({"url": str(url), "in_scope": ok, "matched_rule": pattern, "reason": reason})
+    return {"program": scope.program, "count": len(results),
+            "all_in_scope": all(r["in_scope"] for r in results), "results": results}
+
+
+def api_import(payload: dict) -> dict:
+    try:
+        data = parse_import_text(str(payload.get("text", "")),
+                                 program=str(payload.get("program") or "Imported Scope"))
+    except (ValueError, json.JSONDecodeError) as error:
+        return {"error": f"import failed: {error}"}
+    errors = validate_scope_data(data)
+    return {"error": "invalid imported scope: " + "; ".join(errors)} if errors else {"scope": data}
+
+
+def api_export(payload: dict) -> dict:
+    parsed, error = _scope_from_payload(payload)
+    if error:
+        return error
+    _, data = parsed
+    try:
+        return {"format": payload.get("format", "md"),
+                "text": export_scope(data, str(payload.get("format", "md")))}
+    except ValueError as error:
+        return {"error": str(error)}
+
+
+def api_presets() -> dict:
+    return {"presets": {name: get_preset(name) for name in preset_names()}}
+
+
+def api_guard(payload: dict) -> dict:
+    return api_export({**payload, "format": "md"})
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):  # keep terminal clean
         pass
@@ -115,12 +212,23 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, PAGE.encode("utf-8"), "text/html; charset=utf-8")
         elif self.path == "/health":
-            self._send(200, b'{"ok": true}', "application/json")
+            self._send(200, json.dumps({"ok": True, "version": __version__}).encode(), "application/json")
+        elif self.path in ("/api/v1/presets", "/api/presets"):
+            self._send(200, json.dumps(api_presets()).encode(), "application/json")
+        elif self.path in ("/api/v1/version", "/api/version"):
+            self._send(200, json.dumps({"name": "scopeguard", "version": __version__}).encode(), "application/json")
         else:
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:
-        if self.path != "/api/check":
+        routes = {"/api/check": api_check, "/api/v1/check": api_check,
+                  "/api/v1/batch": api_batch, "/api/batch": api_batch,
+                  "/api/v1/validate": api_validate, "/api/validate": api_validate,
+                  "/api/v1/import": api_import, "/api/import": api_import,
+                  "/api/v1/export": api_export, "/api/export": api_export,
+                  "/api/v1/guard": api_guard, "/api/guard": api_guard}
+        handler = routes.get(self.path)
+        if handler is None:
             self._send(404, b"not found", "text/plain")
             return
         length = min(int(self.headers.get("Content-Length") or 0), 1_000_000)
@@ -128,7 +236,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
             payload = {}
-        result = api_check(payload if isinstance(payload, dict) else {})
+        result = handler(payload if isinstance(payload, dict) else {})
         self._send(200, json.dumps(result).encode("utf-8"), "application/json")
 
 

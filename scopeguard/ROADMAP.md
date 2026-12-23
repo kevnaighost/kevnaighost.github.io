@@ -6,11 +6,15 @@
 - Fix scope-matching mistakes before adding features.
 - Update examples and documentation when commands change.
 - Publish a changelog entry for every release.
+- Versioning: patch steps only (1.0.1, 1.0.2, ...), and every patch must be
+  a major tested upgrade — API or feature — never cosmetic only.
+  See docs/versioning.md.
 - Keep dependencies minimal and audit new dependencies before adding them.
 
 ## Next
 
-- Import helpers for common program scope formats.
+- 1.0.2 (next big patch): report/checklist/guard pages in the web UI,
+  scope file upload/download, and HackerOne/Bugcrowd scope import helpers.
 - Mobile app, IP range, and cloud asset scope notes.
 - More Indonesian and English examples.
 - Signed releases when the project has regular users.

@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
+from . import __version__
+from .features import (append_history, export_scope, get_preset,
+                       parse_import_text, preset_names, read_history)
+
 TEXT = {
     "en": {
         "in": "IN SCOPE",
@@ -155,6 +159,22 @@ def check_url(scope: Scope, value: str) -> tuple[bool, str | None, str]:
 
 
 def cmd_init(args: argparse.Namespace) -> int:
+    if getattr(args, "preset", None):
+        try:
+            data = get_preset(args.preset)
+        except ValueError as error:
+            raise ScopeError(str(error)) from error
+        if args.program:
+            data["program"] = args.program
+        if args.in_scope:
+            data["in_scope"] = args.in_scope
+        if args.out_of_scope:
+            data["out_of_scope"] = args.out_of_scope
+        Path(args.output).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        print(args.output)
+        return 0
+    if not args.program or not args.in_scope:
+        raise ScopeError("init needs --program and --in-scope, or --preset NAME")
     data = {
         "program": args.program,
         "in_scope": args.in_scope,
@@ -184,9 +204,15 @@ def cmd_validate(args: argparse.Namespace) -> int:
 def cmd_check(args: argparse.Namespace) -> int:
     scope = load_scope(args.scope)
     text = TEXT[args.lang]
+    urls = list(args.urls or [])
+    if getattr(args, "file", None):
+        urls += [ln.strip() for ln in Path(args.file).read_text(encoding="utf-8").splitlines()
+                 if ln.strip() and not ln.strip().startswith("#")]
+    if not urls:
+        raise ScopeError("check needs at least one URL or --file urls.txt")
     results = []
     all_ok = True
-    for value in args.urls:
+    for value in urls:
         ok, pattern, reason = check_url(scope, value)
         all_ok = all_ok and ok
         results.append({"url": value, "in_scope": ok, "matched_rule": pattern, "reason": reason})
@@ -196,6 +222,8 @@ def cmd_check(args: argparse.Namespace) -> int:
             if reason == "blocked":
                 detail = f"{text['blocked']}: {pattern}"
             print(f"{label}: {value} ({detail})")
+    if getattr(args, "history", None):
+        append_history(args.history, [{"program": scope.program, **r} for r in results])
     if args.json:
         print(json.dumps({"program": scope.program, "all_in_scope": all_ok, "results": results}, indent=2))
     return 0 if all_ok else 2
@@ -357,20 +385,92 @@ def cmd_checklist(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def scope_to_data(scope: Scope) -> dict:
+    return {"program": scope.program, "in_scope": scope.in_scope,
+            "out_of_scope": scope.out_of_scope, "rules": scope.rules}
+
+
+def cmd_preset(args: argparse.Namespace) -> int:
+    if args.name is None:
+        for name in preset_names():
+            print(name)
+        return 0
+    try:
+        data = get_preset(args.name)
+    except ValueError as error:
+        raise ScopeError(str(error)) from error
+    if args.output:
+        Path(args.output).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        print(args.output)
+    else:
+        print(json.dumps(data, indent=2))
+    return 0
+
+
+def cmd_import(args: argparse.Namespace) -> int:
+    try:
+        text = Path(args.input).read_text(encoding="utf-8")
+        data = parse_import_text(text, program=args.program)
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        raise ScopeError(f"import failed: {error}") from error
+    errors = validate_scope_data(data)
+    if errors:
+        raise ScopeError("invalid imported scope: " + "; ".join(errors))
+    Path(args.output).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    print(args.output)
+    return 0
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    scope = load_scope(args.scope)
+    try:
+        text = export_scope(scope_to_data(scope), args.format)
+    except ValueError as error:
+        raise ScopeError(str(error)) from error
+    if args.output:
+        Path(args.output).write_text(text, encoding="utf-8")
+        print(args.output)
+    else:
+        print(text, end="")
+    return 0
+
+
+def cmd_history(args: argparse.Namespace) -> int:
+    if args.clear:
+        Path(args.file).unlink(missing_ok=True)
+        print("history cleared")
+        return 0
+    rows = read_history(args.file, limit=args.limit)
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        for row in rows:
+            label = "IN" if row.get("in_scope") else "OUT"
+            print(f"{row.get('time','')} {label} {row.get('url','')} ({row.get('reason','')})")
+        if not rows:
+            print("no history yet")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="scopeguard", description="Scope safety for authorized bug bounty work / Keamanan scope bug bounty resmi")
+    parser.add_argument("--version", action="version", version=f"scopeguard {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("init", help="Create a scope file")
-    p.add_argument("--program", required=True)
-    p.add_argument("--in-scope", action="append", required=True, help="Host or wildcard, repeatable")
+    p.add_argument("--program")
+    p.add_argument("--in-scope", action="append", default=[], help="Host or wildcard, repeatable")
+    p.add_argument("--preset", choices=preset_names(), help="Start from a built-in template preset")
     p.add_argument("--out-of-scope", action="append", default=[])
     p.add_argument("-o", "--output", default="scope.json")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("check", help="Check URLs against a scope file")
     p.add_argument("scope")
-    p.add_argument("urls", nargs="+")
+    p.add_argument("urls", nargs="*")
+    p.add_argument("--file", help="Batch-check URLs from a text file, one per line")
+    p.add_argument("--history", help="Append results to a local JSONL history file")
     p.add_argument("--lang", choices=["en", "id"], default="en")
     p.add_argument("--json", action="store_true", help="Machine-readable JSON output")
     p.set_defaults(func=cmd_check)
@@ -401,6 +501,30 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
     p.set_defaults(func=lambda a: __import__("scopeguard.web", fromlist=["serve"]).serve(a.host, a.port))
+
+    p = sub.add_parser("preset", help="List or write a built-in scope preset template")
+    p.add_argument("name", nargs="?", choices=preset_names())
+    p.add_argument("-o", "--output")
+    p.set_defaults(func=cmd_preset)
+
+    p = sub.add_parser("import", help="Import scope from txt, csv, or json into scope.json")
+    p.add_argument("input")
+    p.add_argument("--program", default="Imported Scope")
+    p.add_argument("-o", "--output", default="scope.json")
+    p.set_defaults(func=cmd_import)
+
+    p = sub.add_parser("export", help="Export scope to json, txt, csv, or md")
+    p.add_argument("scope")
+    p.add_argument("--format", choices=["json", "txt", "csv", "md"], default="md")
+    p.add_argument("-o", "--output")
+    p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("history", help="Show or clear local check history (JSONL)")
+    p.add_argument("--file", default=".scopeguard-history.jsonl")
+    p.add_argument("--limit", type=int, default=50)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--clear", action="store_true")
+    p.set_defaults(func=cmd_history)
 
     p = sub.add_parser("checklist", help="Print a minimal-proof checklist")
     p.add_argument("--lang", choices=["en", "id"], default="en")

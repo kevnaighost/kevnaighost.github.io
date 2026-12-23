@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.1
+
+Big patch release (see docs/versioning.md: every patch is a major upgrade).
+
+- Web API v1: `/api/v1/check`, `/api/v1/batch`, `/api/v1/validate`,
+  `/api/v1/import`, `/api/v1/export`, `/api/v1/guard`, `/api/v1/presets`,
+  `/api/v1/version`; `/health` now reports the version.
+- CLI presets: `scopeguard preset [web-app|wildcard|api|government]`,
+  and `scopeguard init --preset NAME`. Presets are templates only and
+  never grant permission to test a real website.
+- Import/export: `scopeguard import` (txt, csv, json) and
+  `scopeguard export --format json|txt|csv|md`, with round-trip support.
+- Batch check: `scopeguard check scope.json --file urls.txt`.
+- Local check history: `--history file.jsonl` plus `scopeguard history`
+  (show, `--json`, `--clear`); web UI keeps a local browser history.
+- Web UI: preset picker and scope-guard export button.
+- `--version` flag. 13 local tests pass.
+
 ## 1.0.0
 
 - Local responsive web UI (`scopeguard web`) for PC and Android browsers,
