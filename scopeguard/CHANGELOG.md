@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0
+
+- Local responsive web UI (`scopeguard web`) for PC and Android browsers,
+  fully offline, no external server, Indonesian and English.
+- Install guide for Windows, macOS, Linux, and Android Termux
+  (`docs/install.md`). No APK claim: Termux + local web is the Android path.
+- Demo image, README rewrite for PC + Android.
+- 9 local tests pass, including web API check.
+
 ## 0.3.0
 
 - Added `validate` command with friendly scope-file errors.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 880 360">
+<rect width="880" height="360" fill="#0b1020"/>
+<text x="40" y="70" font-family="sans-serif" font-size="44" font-weight="bold" fill="#eef1ff">Scope<tspan fill="#ffd60a">Guard</tspan></text>
+<text x="40" y="108" font-family="sans-serif" font-size="19" fill="#aab3d6">Tetap di dalam scope. Buktikan dampak dengan bukti minimal.</text>
+<rect x="40" y="140" width="800" height="170" rx="16" fill="#151b33" stroke="#26305a"/>
+<text x="64" y="182" font-family="monospace" font-size="17" fill="#eef1ff">$ python -m scopeguard web        # PC + Android (Termux)</text>
+<text x="64" y="216" font-family="monospace" font-size="17" fill="#eef1ff">$ python -m scopeguard check scope.json https://app.example.test --lang id</text>
+<text x="64" y="252" font-family="monospace" font-size="17" fill="#2ee66b">DALAM SCOPE: https://app.example.test (aturan yang cocok: *.example.test)</text>
+<text x="64" y="286" font-family="monospace" font-size="17" fill="#ff5d5d">DI LUAR SCOPE: https://admin.example.test (diblokir aturan out-of-scope)</text>
+</svg>

@@ -43,3 +43,11 @@ def test_validate_scope_data_reports_friendly_errors():
 def test_validate_scope_data_rejects_overlap():
     errors = validate_scope_data({"program": "Demo", "in_scope": ["app.example.test"], "out_of_scope": ["app.example.test"]})
     assert errors and "same rule" in errors[0]
+
+
+def test_web_api_check_in_and_out():
+    from scopeguard.web import api_check
+    scope = '{"program":"Demo","in_scope":["*.example.test"],"out_of_scope":["admin.example.test"]}'
+    assert api_check({"scope": scope, "url": "https://app.example.test"})["in_scope"]
+    assert not api_check({"scope": scope, "url": "https://admin.example.test"})["in_scope"]
+    assert "error" in api_check({"scope": "{bad json", "url": "https://app.example.test"})

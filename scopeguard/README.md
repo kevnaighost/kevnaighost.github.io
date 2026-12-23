@@ -2,11 +2,11 @@
 
 **Stay in scope. Prove impact with minimal evidence.**
 
-ScopeGuard is a small open-source CLI for authorized bug bounty work. It helps researchers check URLs against a written scope, generate a readable scope guard, run one passive header check, create a report template, and follow a minimal-proof checklist.
+ScopeGuard is a small open-source tool for authorized bug bounty work — CLI **and** a local responsive web UI that runs on **PC (Windows, macOS, Linux) and Android (Termux)**, fully offline, no account, no external server. It helps researchers check URLs against a written scope, generate a readable scope guard, run one passive header check, create a report template, and follow a minimal-proof checklist.
 
 **Tetap di dalam scope. Buktikan dampak dengan bukti minimal.**
 
-ScopeGuard adalah CLI open source kecil untuk bug bounty resmi. Tools ini membantu memeriksa URL terhadap scope tertulis, membuat scope guard yang mudah dibaca, menjalankan satu passive header check, membuat template laporan, dan mengikuti checklist bukti minimal.
+ScopeGuard adalah tools open source kecil untuk bug bounty resmi — CLI **dan** antarmuka web lokal responsif yang jalan di **PC (Windows, macOS, Linux) dan Android (Termux)**, sepenuhnya offline, tanpa akun, tanpa server eksternal. Tools ini membantu memeriksa URL terhadap scope tertulis, membuat scope guard yang mudah dibaca, menjalankan satu passive header check, membuat template laporan, dan mengikuti checklist bukti minimal.
 
 ## Why ScopeGuard?
 
@@ -28,8 +28,21 @@ Banyak kesalahan bug bounty dimulai sebelum pengujian: subdomain salah, pengecua
 - Scope-file validation with friendly errors.
 - JSON output for automation and CI.
 - No dependencies beyond Python 3.10+.
+- Local web UI (`scopeguard web`) — responsive, touch-friendly, PC + Android.
+- Install guide: [docs/install.md](docs/install.md)
 
 ## Quick start
+
+Web UI (PC + Android):
+
+```bash
+python -m scopeguard web
+# open http://127.0.0.1:8765/ in your browser
+```
+
+![ScopeGuard demo](docs/demo.svg)
+
+CLI:
 
 ```bash
 python -m scopeguard init \

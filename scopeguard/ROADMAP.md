@@ -14,6 +14,8 @@
 - Mobile app, IP range, and cloud asset scope notes.
 - More Indonesian and English examples.
 - Signed releases when the project has regular users.
+- Real tested APK only when it can be built and verified; until then Termux + local web UI is the Android path.
+- Web UI: guard/report/checklist pages, scope file upload, dark/light toggle.
 
 ## Never
 

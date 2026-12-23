@@ -229,7 +229,7 @@ def cmd_headers(args: argparse.Namespace) -> int:
     if not ok:
         print(f"OUT OF SCOPE: {args.url}", file=sys.stderr)
         return 2
-    request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "ScopeGuard/0.3 passive-header-check"})
+    request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "ScopeGuard/1.0 passive-header-check"})
     context = ssl.create_default_context()
     try:
         with urllib.request.urlopen(request, timeout=args.timeout, context=context) as response:
@@ -396,6 +396,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lang", choices=["en", "id"], default="en")
     p.add_argument("-o", "--output")
     p.set_defaults(func=cmd_report)
+
+    p = sub.add_parser("web", help="Local responsive web UI for PC and Android (Termux)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.set_defaults(func=lambda a: __import__("scopeguard.web", fromlist=["serve"]).serve(a.host, a.port))
 
     p = sub.add_parser("checklist", help="Print a minimal-proof checklist")
     p.add_argument("--lang", choices=["en", "id"], default="en")
