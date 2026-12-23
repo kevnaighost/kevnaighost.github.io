@@ -1,0 +1,217 @@
+{
+  "base": "127.0.0.1 only",
+  "passed": 33,
+  "total": 33,
+  "results": [
+    {
+      "check": "BOLA vulnerable pattern readable by bob",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "BOLA fixed denies bob",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "BOLA summary endpoint same check",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "owner still allowed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "BFLA role param ignored",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "real admin allowed",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "BOPLA mass-assignment fields dropped",
+      "pass": true,
+      "detail": "{\"updated\": {\"display_name\": \"Bob\"}, \"role\": \"user\"}"
+    },
+    {
+      "check": "CSRF missing token denied",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reflected XSS vulnerable pattern",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reflected XSS fixed encoding+CSP",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "stored XSS encoded on read",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "file ownership denies alice->bob file",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "path traversal rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "SSRF metadata blocked",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "SSRF parser/userinfo trick blocked",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "SSRF allowlisted callback ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "OAuth redirect exact-match",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "OAuth state+PKCE required",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "OAuth PKCE wrong verifier denied",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "OAuth code+PKCE ok",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "OAuth code reuse denied",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "JWT valid accepted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "JWT alg none rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "JWT wrong aud rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "JWT expired rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "JWT tampered rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "private response no-store+Vary",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "export pagination capped 50",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "login rate limit 429 after failures",
+      "pass": true,
+      "detail": "[401, 401, 401, 401, 401, 429, 429]"
+    },
+    {
+      "check": "audit log BOLA denial recorded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "audit log export recorded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "postMessage foreign origin rejected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "AI tool-output instruction treated as data",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "audit_events": [
+    {
+      "event": "bola_denied",
+      "user": "bob",
+      "object": "/api/invoices/100"
+    },
+    {
+      "event": "bola_denied",
+      "user": "bob",
+      "object": "/api/invoices-summary/100"
+    },
+    {
+      "event": "export",
+      "user": "alice",
+      "page_size": "100000"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    },
+    {
+      "event": "login_fail",
+      "user": "alice"
+    }
+  ]
+}
