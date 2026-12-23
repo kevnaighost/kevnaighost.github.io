@@ -1,4 +1,4 @@
-from scopeguard.cli import Scope, check_url
+from scopeguard.cli import Scope, check_url, validate_scope_data
 
 
 def test_wildcard_matches_subdomain_only():
@@ -29,3 +29,17 @@ def test_scheme_and_port():
     assert check_url(scope, "https://api.example.com:8443/v1/users")[0]
     assert not check_url(scope, "http://api.example.com:8443/v1/users")[0]
     assert not check_url(scope, "https://api.example.com/v1/users")[0]
+
+
+def test_validate_scope_data_accepts_universal_scope():
+    assert validate_scope_data({"program": "Demo", "in_scope": ["*.example.test"], "out_of_scope": [], "rules": []}) == []
+
+
+def test_validate_scope_data_reports_friendly_errors():
+    errors = validate_scope_data({"program": "", "in_scope": [], "out_of_scope": "admin", "rules": [1]})
+    assert len(errors) == 4
+
+
+def test_validate_scope_data_rejects_overlap():
+    errors = validate_scope_data({"program": "Demo", "in_scope": ["app.example.test"], "out_of_scope": ["app.example.test"]})
+    assert errors and "same rule" in errors[0]

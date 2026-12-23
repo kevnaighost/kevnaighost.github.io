@@ -39,13 +39,43 @@ class Scope:
     rules: list[str]
 
 
+class ScopeError(ValueError):
+    """Friendly scope-file error shown without a traceback."""
+
+
+def validate_scope_data(data: object) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return ["scope file must contain a JSON object"]
+    if not isinstance(data.get("program", ""), str) or not data.get("program", "").strip():
+        errors.append("program must be a non-empty string")
+    for field in ("in_scope", "out_of_scope", "rules"):
+        value = data.get(field, [])
+        if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
+            errors.append(f"{field} must be a list of non-empty strings")
+    if isinstance(data.get("in_scope"), list) and not data["in_scope"]:
+        errors.append("in_scope must contain at least one rule")
+    overlap = set(data.get("in_scope", [])) & set(data.get("out_of_scope", [])) if isinstance(data.get("in_scope"), list) and isinstance(data.get("out_of_scope"), list) else set()
+    if overlap:
+        errors.append("same rule appears in in_scope and out_of_scope: " + ", ".join(sorted(overlap)))
+    return errors
+
+
 def load_scope(path: str) -> Scope:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise ScopeError(f"scope file not found: {path}") from error
+    except json.JSONDecodeError as error:
+        raise ScopeError(f"invalid JSON in {path}: line {error.lineno}, column {error.colno}") from error
+    errors = validate_scope_data(data)
+    if errors:
+        raise ScopeError("invalid scope file: " + "; ".join(errors))
     return Scope(
-        program=str(data.get("program", "Unnamed program")),
-        in_scope=[str(x).lower() for x in data.get("in_scope", [])],
-        out_of_scope=[str(x).lower() for x in data.get("out_of_scope", [])],
-        rules=[str(x) for x in data.get("rules", [])],
+        program=data["program"].strip(),
+        in_scope=[x.strip().lower() for x in data.get("in_scope", [])],
+        out_of_scope=[x.strip().lower() for x in data.get("out_of_scope", [])],
+        rules=[x.strip() for x in data.get("rules", [])],
     )
 
 
@@ -141,18 +171,33 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_validate(args: argparse.Namespace) -> int:
+    scope = load_scope(args.scope)
+    result = {"valid": True, "program": scope.program, "in_scope": len(scope.in_scope), "out_of_scope": len(scope.out_of_scope), "rules": len(scope.rules)}
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        print(f"VALID: {scope.program} ({result['in_scope']} in-scope, {result['out_of_scope']} out-of-scope, {result['rules']} rules)")
+    return 0
+
+
 def cmd_check(args: argparse.Namespace) -> int:
     scope = load_scope(args.scope)
     text = TEXT[args.lang]
+    results = []
     all_ok = True
     for value in args.urls:
         ok, pattern, reason = check_url(scope, value)
         all_ok = all_ok and ok
-        label = text["in"] if ok else text["out"]
-        detail = f"{text['matched']}: {pattern}" if pattern else text[reason]
-        if reason == "blocked":
-            detail = f"{text['blocked']}: {pattern}"
-        print(f"{label}: {value} ({detail})")
+        results.append({"url": value, "in_scope": ok, "matched_rule": pattern, "reason": reason})
+        if not args.json:
+            label = text["in"] if ok else text["out"]
+            detail = f"{text['matched']}: {pattern}" if pattern else text[reason]
+            if reason == "blocked":
+                detail = f"{text['blocked']}: {pattern}"
+            print(f"{label}: {value} ({detail})")
+    if args.json:
+        print(json.dumps({"program": scope.program, "all_in_scope": all_ok, "results": results}, indent=2))
     return 0 if all_ok else 2
 
 
@@ -184,7 +229,7 @@ def cmd_headers(args: argparse.Namespace) -> int:
     if not ok:
         print(f"OUT OF SCOPE: {args.url}", file=sys.stderr)
         return 2
-    request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "ScopeGuard/0.2 passive-header-check"})
+    request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "ScopeGuard/0.3 passive-header-check"})
     context = ssl.create_default_context()
     try:
         with urllib.request.urlopen(request, timeout=args.timeout, context=context) as response:
@@ -327,7 +372,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("scope")
     p.add_argument("urls", nargs="+")
     p.add_argument("--lang", choices=["en", "id"], default="en")
+    p.add_argument("--json", action="store_true", help="Machine-readable JSON output")
     p.set_defaults(func=cmd_check)
+
+    p = sub.add_parser("validate", help="Validate a scope file with friendly errors")
+    p.add_argument("scope")
+    p.add_argument("--json", action="store_true", help="Machine-readable JSON output")
+    p.set_defaults(func=cmd_validate)
 
     p = sub.add_parser("guard", help="Generate a readable scope guard")
     p.add_argument("scope")
@@ -354,7 +405,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = build_parser().parse_args()
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ScopeError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

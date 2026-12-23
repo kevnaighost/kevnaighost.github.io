@@ -25,6 +25,8 @@ Banyak kesalahan bug bounty dimulai sebelum pengujian: subdomain salah, pengecua
 - Final redirect URL checked against scope again.
 - Report templates in English and Indonesian.
 - Minimal-proof checklist.
+- Scope-file validation with friendly errors.
+- JSON output for automation and CI.
 - No dependencies beyond Python 3.10+.
 
 ## Quick start
@@ -36,7 +38,9 @@ python -m scopeguard init \
   --out-of-scope "admin.example.test" \
   -o scope.json
 
+python -m scopeguard validate scope.json
 python -m scopeguard check scope.json https://app.example.test/login --lang id
+python -m scopeguard check scope.json https://app.example.test/login --json
 python -m scopeguard guard scope.json -o SCOPE-GUARD.md
 python -m scopeguard headers scope.json https://app.example.test/
 python -m scopeguard report --lang id --title "BOLA pada endpoint summary" -o report.md

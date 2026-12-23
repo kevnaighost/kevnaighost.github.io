@@ -10,8 +10,6 @@
 
 ## Next
 
-- JSON output for automation.
-- Scope file validation with friendly errors.
 - Import helpers for common program scope formats.
 - Mobile app, IP range, and cloud asset scope notes.
 - More Indonesian and English examples.
