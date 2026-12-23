@@ -1,0 +1,1 @@
+{"in_scope":["*.example.test","app.example.test"],"out_of_scope":["admin.example.test","payments.example.test"],"program":"Example Official Bug Bounty","rules":["Use only your own test accounts and dummy objects.","Keep request rate low and stop at minimal proof.","Stop if other people's personal data appears.","Do not publish before disclosure permission."]}
