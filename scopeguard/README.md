@@ -16,8 +16,9 @@ Banyak kesalahan bug bounty dimulai sebelum pengujian: subdomain salah, pengecua
 
 ## Features
 
+- Universal scope format for any website or program.
+- Domain, wildcard subdomain, URL, path, API prefix, scheme, and port matching.
 - English and Indonesian output.
-- Exact host and wildcard scope matching.
 - Out-of-scope rules always win.
 - Scope guard Markdown generation.
 - One passive `HEAD` request for in-scope URLs only.

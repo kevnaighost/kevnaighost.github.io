@@ -16,3 +16,16 @@ def test_exact_host():
     scope = Scope("demo", ["app.example.test"], [], [])
     assert check_url(scope, "app.example.test/path")[0]
     assert not check_url(scope, "https://evilapp.example.test")[0]
+
+
+def test_api_path_and_billing_exclusion():
+    scope = Scope("demo", ["*.example.com"], ["*.example.com/billing/*"], [])
+    assert check_url(scope, "https://app.example.com/api/users")[0]
+    assert not check_url(scope, "https://app.example.com/billing/invoice")[0]
+
+
+def test_scheme_and_port():
+    scope = Scope("demo", ["https://api.example.com:8443/v1/*"], [], [])
+    assert check_url(scope, "https://api.example.com:8443/v1/users")[0]
+    assert not check_url(scope, "http://api.example.com:8443/v1/users")[0]
+    assert not check_url(scope, "https://api.example.com/v1/users")[0]

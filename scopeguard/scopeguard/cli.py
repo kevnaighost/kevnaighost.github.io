@@ -49,12 +49,15 @@ def load_scope(path: str) -> Scope:
     )
 
 
+def parse_value(value: str):
+    return urlparse(value if "://" in value else f"https://{value}")
+
+
 def host_of(value: str) -> str:
-    parsed = urlparse(value if "://" in value else f"https://{value}")
-    return (parsed.hostname or "").lower().rstrip(".")
+    return (parse_value(value).hostname or "").lower().rstrip(".")
 
 
-def matches(host: str, pattern: str) -> bool:
+def host_matches(host: str, pattern: str) -> bool:
     pattern = pattern.lower().strip().rstrip(".")
     if pattern.startswith("*."):
         suffix = pattern[1:]
@@ -62,15 +65,61 @@ def matches(host: str, pattern: str) -> bool:
     return fnmatch.fnmatchcase(host, pattern)
 
 
-def check_url(scope: Scope, value: str) -> tuple[bool, str | None, str]:
-    host = host_of(value)
+def matches(value: str, pattern: str) -> bool:
+    """Match domain, wildcard, URL, path, API prefix, scheme, and port patterns.
+
+    Examples:
+    - example.com
+    - *.example.com
+    - https://app.example.com
+    - app.example.com/api/*
+    - https://api.example.com:8443/v1/*
+    """
+    target = parse_value(value)
+    host = (target.hostname or "").lower().rstrip(".")
     if not host:
+        return False
+    raw = pattern.strip()
+    if "://" in raw:
+        rule = parse_value(raw)
+        if target.scheme.lower() != rule.scheme.lower():
+            return False
+        rule_host = (rule.hostname or "").lower().rstrip(".")
+        # urlparse removes a leading wildcard host in some cases; recover it.
+        if raw.split("://", 1)[1].startswith("*."):
+            rule_host = "*." + rule_host
+        if not host_matches(host, rule_host):
+            return False
+        if rule.port and target.port != rule.port:
+            return False
+        rule_path = rule.path or "/*"
+    else:
+        first, _, rest = raw.partition("/")
+        rule_host = first.split(":", 1)[0]
+        if not host_matches(host, rule_host):
+            return False
+        if ":" in first:
+            try:
+                if target.port != int(first.rsplit(":", 1)[1]):
+                    return False
+            except ValueError:
+                return False
+        rule_path = "/" + rest if rest else "/*"
+    path = target.path or "/"
+    if rule_path.endswith("/*"):
+        prefix = rule_path[:-1]
+        return path == prefix.rstrip("/") or path.startswith(prefix)
+    return fnmatch.fnmatchcase(path, rule_path)
+
+
+def check_url(scope: Scope, value: str) -> tuple[bool, str | None, str]:
+    if not host_of(value):
         return False, None, "invalid host"
     for pattern in scope.out_of_scope:
-        if matches(host, pattern):
+        if matches(value, pattern):
             return False, pattern, "blocked"
     for pattern in scope.in_scope:
-        if matches(host, pattern):
+        if matches(value, pattern):
             return True, pattern, "matched"
     return False, None, "no_match"
 
@@ -135,7 +184,7 @@ def cmd_headers(args: argparse.Namespace) -> int:
     if not ok:
         print(f"OUT OF SCOPE: {args.url}", file=sys.stderr)
         return 2
-    request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "ScopeGuard/0.1 passive-header-check"})
+    request = urllib.request.Request(args.url, method="HEAD", headers={"User-Agent": "ScopeGuard/0.2 passive-header-check"})
     context = ssl.create_default_context()
     try:
         with urllib.request.urlopen(request, timeout=args.timeout, context=context) as response:
