@@ -1,4 +1,4 @@
-"""ScopeGuard 1.0.1 major features: presets, import/export, batch, history.
+"""ScopeGuard major features: presets, import/export, batch, history.
 
 All local and offline. Presets are templates only; they never grant
 permission to test any real website. Always copy the official program scope.

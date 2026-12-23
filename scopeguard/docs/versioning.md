@@ -22,6 +22,8 @@ Naik versi tanpa peningkatan besar yang teruji tidak diperbolehkan.
 
 ## History / Riwayat
 
+- **1.0.2** — Public GitHub Pages demo (no install, no account), release
+  ZIP download, and one-line install for PC and Termux Android.
 - **1.0.1** — Web API v1 (validate, batch, import, export, guard, presets,
   version), CLI presets, import/export (txt/csv/json/md), batch check from
   file, and local check history. 13 local tests.

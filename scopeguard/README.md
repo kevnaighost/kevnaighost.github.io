@@ -1,5 +1,26 @@
 # ScopeGuard
 
+## 🚀 Coba langsung / Try it now — no install, no account
+
+**Demo publik:** https://kevnaighost.github.io/scopeguard/
+
+Paste scope dan URL, hasil in-scope / out-of-scope langsung keluar di
+browser. Tidak ada data yang dikirim ke server.
+
+**Download ZIP:** https://github.com/kevnaighost/kevnaighost.github.io/archive/refs/heads/main.zip
+
+**Install satu baris (PC):**
+
+```bash
+pip install "git+https://github.com/kevnaighost/kevnaighost.github.io.git#subdirectory=scopeguard" && scopeguard web
+```
+
+**Install satu baris (Termux Android):**
+
+```bash
+pkg install -y python git && pip install "git+https://github.com/kevnaighost/kevnaighost.github.io.git#subdirectory=scopeguard" && scopeguard web
+```
+
 **Stay in scope. Prove impact with minimal evidence.**
 
 ScopeGuard is a small open-source tool for authorized bug bounty work — CLI **and** a local responsive web UI that runs on **PC (Windows, macOS, Linux) and Android (Termux)**, fully offline, no account, no external server. It helps researchers check URLs against a written scope, generate a readable scope guard, run one passive header check, create a report template, and follow a minimal-proof checklist.
@@ -30,6 +51,7 @@ Banyak kesalahan bug bounty dimulai sebelum pengujian: subdomain salah, pengecua
 - No dependencies beyond Python 3.10+.
 - Local web UI (`scopeguard web`) — responsive, touch-friendly, PC + Android.
 - Install guide: [docs/install.md](docs/install.md)
+- **1.0.2 big patch:** public GitHub Pages demo, release ZIP, one-line install.
 - **1.0.1 big patch:** Web API v1, presets, import/export, batch check,
   local history. Every patch release is a major upgrade:
   [docs/versioning.md](docs/versioning.md)

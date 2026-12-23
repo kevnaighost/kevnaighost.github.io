@@ -21,4 +21,4 @@ ScopeGuard grows through real use, bug reports, and reviewed pull requests. No f
 
 ## Repository focus
 
-The main public home is `restuwew987.github.io/scopeguard`. Other repositories are improved only when they contain a real project or a clear reusable purpose; empty and duplicate repositories are documented, not spammed or deleted without the owner's decision.
+The main public home is `kevnaighost.github.io/scopeguard`. Other repositories are improved only when they contain a real project or a clear reusable purpose; empty and duplicate repositories are documented, not spammed or deleted without the owner's decision.

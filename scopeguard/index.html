@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScopeGuard 1.0.2 — Cek Scope Bug Bounty di Browser</title>
+<meta name="description" content="Demo publik ScopeGuard: paste scope dan URL, cek in-scope atau out-of-scope langsung di browser. Tanpa install, tanpa akun.">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#141a30;--line:#2a3357;--text:#eef1ff;--muted:#aab3d6;--accent:#ffd60a;--ok:#2ee66b;--bad:#ff5d73;--cyan:#37d5e8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#26306b,transparent),var(--bg);color:var(--text)}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px 56px}
+.hero{text-align:center;padding:26px 10px 8px}.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--cyan);font-size:13px}
+h1{font-size:clamp(38px,7vw,68px);margin:14px 0 6px;letter-spacing:-1px}h1 span{color:var(--accent)}
+.sub{color:var(--muted);max-width:760px;margin:0 auto;line-height:1.6}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700;cursor:pointer;font-size:15px}
+.btn.primary{background:var(--accent);color:#171200;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+label{font-weight:800;display:block;margin:4px 0 8px}.hint{color:var(--muted);font-size:13px;line-height:1.5}
+textarea,input,select{width:100%;background:#0d1328;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:14px ui-monospace,SFMono-Regular,Consolas,monospace}
+textarea{min-height:230px;resize:vertical}#urls{min-height:110px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row .btn{flex:1}
+#results{margin-top:16px;display:grid;gap:10px}
+.result{border:1px solid var(--line);border-radius:14px;padding:14px;background:#0d1328;word-break:break-all}
+.result.ok{border-color:#1d6b3a}.result.bad{border-color:#7a2735}
+.tag{font-weight:900}.ok .tag{color:var(--ok)}.bad .tag{color:var(--bad)}
+code{background:#0d1328;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
+pre{background:#0d1328;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto}
+footer{color:var(--muted);text-align:center;margin-top:34px;line-height:1.6;font-size:14px}
+.examples button{margin:0 6px 8px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+<div class="badge">ScopeGuard 1.0.2 · Publik · Tanpa install · Tanpa akun</div>
+<h1>Scope<span>Guard</span></h1>
+<p class="sub">Paste scope program bug bounty dan URL yang mau dicek. Hasilnya langsung keluar di browser kamu: <b>dalam scope</b> atau <b>di luar scope</b>. Tidak ada data yang dikirim ke server. / Paste a bug bounty scope and URLs, get an instant in-scope check in your browser. Nothing is sent to a server.</p>
+<div class="actions">
+<a class="btn primary" href="#demo">Coba sekarang</a>
+<button class="btn" id="downloadZip">Download ZIP 1.0.2</button>
+<a class="btn" href="https://github.com/kevnaighost/kevnaighost.github.io/tree/main/scopeguard">GitHub</a>
+</div>
+</section>
+
+<section class="card examples" aria-label="Contoh siap coba">
+<label>Contoh siap coba / Ready examples</label>
+<button class="btn" data-example="wildcard">Wildcard</button>
+<button class="btn" data-example="api">API</button>
+<button class="btn" data-example="government">Government</button>
+<button class="btn" data-example="plain">Teks biasa</button>
+<p class="hint">Klik contoh, lalu tekan <b>Cek URL</b>. Contoh memakai domain <code>example.test</code>, bukan target nyata.</p>
+</section>
+
+<section id="demo" class="grid" style="margin-top:16px">
+<div class="card">
+<label for="scope">1. Paste scope</label>
+<textarea id="scope" spellcheck="false"></textarea>
+<p class="hint">Format JSON ScopeGuard, atau teks biasa: satu aturan per baris, awalan <code>-</code> untuk out-of-scope, <code>rule:</code> untuk aturan. Out-of-scope selalu menang.</p>
+<div class="row">
+<button class="btn" id="downloadScope">Download scope.json</button>
+<button class="btn" id="downloadGuard">Download SCOPE-GUARD.md</button>
+</div>
+</div>
+<div class="card">
+<label for="urls">2. URL yang dicek, satu per baris</label>
+<textarea id="urls" spellcheck="false"></textarea>
+<p class="hint">Bisa banyak URL sekaligus. ScopeGuard hanya mencocokkan pola, tidak membuka atau menyerang URL tersebut.</p>
+<div class="row">
+<button class="btn primary" id="check">Cek URL</button>
+<button class="btn" id="copyResult">Salin hasil</button>
+</div>
+<div id="results" aria-live="polite"></div>
+</div>
+</section>
+
+<section class="card" style="margin-top:16px">
+<label>Install satu baris / One-line install</label>
+<p class="hint">PC Windows, macOS, Linux, atau Termux Android. Butuh Python 3.10+ dan Git.</p>
+<pre>pip install "git+https://github.com/kevnaighost/kevnaighost.github.io.git#subdirectory=scopeguard" &amp;&amp; scopeguard web</pre>
+<p class="hint">Termux Android:</p>
+<pre>pkg install -y python git &amp;&amp; pip install "git+https://github.com/kevnaighost/kevnaighost.github.io.git#subdirectory=scopeguard" &amp;&amp; scopeguard web</pre>
+<p class="hint">Setelah jalan, buka <code>http://127.0.0.1:8765/</code>. CLI dan Web API v1 tetap tersedia untuk penggunaan lokal dan otomasi.</p>
+</section>
+
+<footer>
+ScopeGuard tidak memberi izin menguji website apa pun. Selalu baca scope dan aturan program resmi, pakai akun uji sendiri, rate rendah, dan berhenti pada bukti minimal.<br>
+MIT License · Dibuat oleh <a href="https://github.com/kevnaighost" style="color:var(--cyan)">kevnaighost</a>
+</footer>
+</main>
+<script>
+"use strict";
+const EXAMPLES={
+wildcard:{scope:JSON.stringify({program:"Example Wildcard Bug Bounty",in_scope:["*.example.test"],out_of_scope:["admin.example.test","mail.example.test"],rules:["Use only your own test accounts and dummy objects.","Stop at minimal proof."]},null,2),urls:"https://app.example.test/login\nhttps://admin.example.test\nhttps://example.test"},
+api:{scope:JSON.stringify({program:"Example API Bug Bounty",in_scope:["https://api.example.test/v1/*"],out_of_scope:["https://api.example.test/v1/admin/*"],rules:["Use two tester-owned accounts for BOLA checks."]},null,2),urls:"https://api.example.test/v1/users\nhttps://api.example.test/v1/admin/users\nhttp://api.example.test/v1/users"},
+government:{scope:JSON.stringify({program:"Example Government Bug Bounty",in_scope:["*.example.go.id"],out_of_scope:["sso.example.go.id","payment.example.go.id"],rules:["Read the official program page before any testing."]},null,2),urls:"https://layanan.example.go.id\nhttps://sso.example.go.id\nhttps://example.go.id"},
+plain:{scope:"*.example.test\n-admin.example.test\nrule: akun uji sendiri saja",urls:"app.example.test/path\nadmin.example.test\nhttps://other.test"}
+};
+const $=id=>document.getElementById(id);
+let lastResults=[];
+function parseScope(text){
+ text=text.trim(); if(!text) throw new Error("Scope kosong.");
+ if(text.startsWith("{")){
+  const d=JSON.parse(text);
+  if(!d||typeof d!=="object"||!Array.isArray(d.in_scope)||!d.in_scope.length) throw new Error("JSON scope wajib punya in_scope berisi minimal 1 aturan.");
+  return {program:String(d.program||"Imported Scope"),in_scope:d.in_scope.map(String),out_of_scope:(d.out_of_scope||[]).map(String),rules:(d.rules||[]).map(String)};
+ }
+ const s={program:"Imported Scope",in_scope:[],out_of_scope:[],rules:[]};
+ for(const raw of text.split(/\r?\n/)){const line=raw.trim(); if(!line||line.startsWith("#"))continue;
+  if(line.startsWith("-")||line.startsWith("!"))s.out_of_scope.push(line.slice(1).trim());
+  else if(line.toLowerCase().startsWith("rule:"))s.rules.push(line.slice(5).trim());
+  else s.in_scope.push(line);}
+ if(!s.in_scope.length)throw new Error("Scope teks wajib punya minimal 1 aturan in-scope.");
+ return s;
+}
+function parseValue(v){return new URL(v.includes("://")?v:"https://"+v)}
+function globToRegExp(glob){
+ let out="^"; for(const ch of glob){ if(ch==="*")out+=".*"; else if(ch==="?")out+="."; else out+=ch.replace(/[.+^${}()|[\]\\]/g,"\\$&"); } return new RegExp(out+"$");
+}
+function hostMatches(host,pattern){
+ pattern=pattern.toLowerCase().replace(/\.$/,"");
+ if(pattern.startsWith("*.")){const suffix=pattern.slice(1); return host.endsWith(suffix)&&host!==pattern.slice(2);}
+ return globToRegExp(pattern).test(host);
+}
+function matches(value,pattern){
+ let target; try{target=parseValue(value)}catch{return false}
+ const host=(target.hostname||"").toLowerCase().replace(/\.$/,""); if(!host)return false;
+ const raw=pattern.trim(); let rulePath;
+ if(raw.includes("://")){
+  let rule; try{rule=parseValue(raw)}catch{return false}
+  if(target.protocol.toLowerCase()!==rule.protocol.toLowerCase())return false;
+  let ruleHost=(rule.hostname||"").toLowerCase().replace(/\.$/,"");
+  if(raw.split("://")[1].startsWith("*."))ruleHost="*."+ruleHost;
+  if(!hostMatches(host,ruleHost))return false;
+  if(rule.port&&target.port!==rule.port)return false;
+  rulePath=rule.pathname||"/*";
+ }else{
+  const slash=raw.indexOf("/"); const first=slash<0?raw:raw.slice(0,slash); const rest=slash<0?"":raw.slice(slash+1);
+  const ruleHost=first.split(":")[0];
+  if(!hostMatches(host,ruleHost))return false;
+  if(first.includes(":")){const port=first.split(":").pop(); if(target.port!==port)return false;}
+  rulePath=rest?"/"+rest:"/*";
+ }
+ const path=target.pathname||"/";
+ if(rulePath.endsWith("/*")){const prefix=rulePath.slice(0,-1); return path===prefix.replace(/\/$/,"")||path.startsWith(prefix);}
+ return globToRegExp(rulePath).test(path);
+}
+function checkOne(scope,value){
+ let host=""; try{host=parseValue(value).hostname}catch{}
+ if(!host)return{url:value,in_scope:false,matched_rule:null,reason:"invalid host"};
+ for(const p of scope.out_of_scope)if(matches(value,p))return{url:value,in_scope:false,matched_rule:p,reason:"blocked"};
+ for(const p of scope.in_scope)if(matches(value,p))return{url:value,in_scope:true,matched_rule:p,reason:"matched"};
+ return{url:value,in_scope:false,matched_rule:null,reason:"no_match"};
+}
+function renderError(msg){
+ const box=$("results"); box.textContent="";
+ const div=document.createElement("div"); div.className="result bad";
+ const tag=document.createElement("div"); tag.className="tag"; tag.textContent="ERROR";
+ const p=document.createElement("div"); p.textContent=msg;
+ div.append(tag,p); box.append(div); lastResults=[];
+}
+function runCheck(){
+ let scope; try{scope=parseScope($("scope").value)}catch(e){renderError(e.message);return}
+ const urls=$("urls").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!urls.length){renderError("Isi minimal 1 URL.");return}
+ lastResults=urls.map(u=>checkOne(scope,u));
+ const box=$("results"); box.textContent="";
+ for(const r of lastResults){
+  const div=document.createElement("div"); div.className="result "+(r.in_scope?"ok":"bad");
+  const tag=document.createElement("div"); tag.className="tag";
+  tag.textContent=r.in_scope?"DALAM SCOPE / IN SCOPE":"DI LUAR SCOPE / OUT OF SCOPE";
+  const url=document.createElement("div"); url.textContent=r.url;
+  const why=document.createElement("div"); why.className="hint";
+  why.textContent=r.reason==="blocked"?"Diblokir aturan out-of-scope: "+r.matched_rule:r.matched_rule?"Aturan yang cocok: "+r.matched_rule:"Tidak ada aturan scope yang cocok.";
+  div.append(tag,url,why); box.append(div);
+ }
+}
+function download(name,text,type){
+ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+document.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{
+ const ex=EXAMPLES[b.dataset.example]; $("scope").value=ex.scope; $("urls").value=ex.urls; runCheck();
+}));
+$("check").addEventListener("click",runCheck);
+$("copyResult").addEventListener("click",async()=>{
+ if(!lastResults.length)runCheck();
+ const text=lastResults.map(r=>(r.in_scope?"IN SCOPE":"OUT OF SCOPE")+": "+r.url+(r.matched_rule?" ("+r.matched_rule+")":"")).join("\n");
+ try{await navigator.clipboard.writeText(text); $("copyResult").textContent="Hasil tersalin"; setTimeout(()=>$("copyResult").textContent="Salin hasil",1600);}catch{renderError("Browser menolak akses clipboard. Salin hasil secara manual.");}
+});
+$("downloadScope").addEventListener("click",()=>{try{download("scope.json",JSON.stringify(parseScope($("scope").value),null,2)+"\n","application/json")}catch(e){renderError(e.message)}});
+$("downloadGuard").addEventListener("click",()=>{try{const s=parseScope($("scope").value);
+ const lines=["# Scope Guard: "+s.program,"","## In scope",...s.in_scope.map(x=>"- `"+x+"`"),"","## Out of scope",...(s.out_of_scope.length?s.out_of_scope.map(x=>"- `"+x+"`"):["- None"]),"","## Rules",...(s.rules.length?s.rules.map(x=>"- "+x):["- None"]),"","New assets found during recon are not automatically in scope."];
+ download("SCOPE-GUARD.md",lines.join("\n")+"\n","text/markdown")}catch(e){renderError(e.message)}});
+
+// --- Download ZIP: build a store-only ZIP in the browser from public files ---
+const ZIP_FILES=["index.html","README.md","CHANGELOG.md","ROADMAP.md","CONTRIBUTING.md","LICENSE","pyproject.toml","docs/demo.svg","docs/install.md","docs/maintenance.md","docs/scope-format.md","docs/versioning.md","examples/scope.json","examples/universal-scope.json","scopeguard/__init__.py","scopeguard/__main__.py","scopeguard/cli.py","scopeguard/features.py","scopeguard/web.py","tests/test_cli.py"];
+const CRC_TABLE=(()=>{const table=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;table[n]=c>>>0}return table})();
+function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=CRC_TABLE[(c^b)&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function buildZip(files){
+ const enc=new TextEncoder(); const chunks=[]; const central=[]; let offset=0;
+ for(const f of files){
+  const name=enc.encode("scopeguard/"+f.name); const data=f.data; const crc=crc32(data);
+  const local=new DataView(new ArrayBuffer(30));
+  local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(8,0,true);
+  local.setUint32(14,crc,true); local.setUint32(18,data.length,true); local.setUint32(22,data.length,true);
+  local.setUint16(26,name.length,true);
+  chunks.push(new Uint8Array(local.buffer),name,data);
+  const cen=new DataView(new ArrayBuffer(46));
+  cen.setUint32(0,0x02014b50,true); cen.setUint16(4,20,true); cen.setUint16(6,20,true);
+  cen.setUint32(16,crc,true); cen.setUint32(20,data.length,true); cen.setUint32(24,data.length,true);
+  cen.setUint16(28,name.length,true); cen.setUint32(42,offset,true);
+  central.push(new Uint8Array(cen.buffer),name);
+  offset+=30+name.length+data.length;
+ }
+ const centralSize=central.reduce((a,c)=>a+c.length,0);
+ const end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true);
+ end.setUint32(12,centralSize,true); end.setUint32(16,offset,true);
+ return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
+}
+$("downloadZip").addEventListener("click",async()=>{
+ const btn=$("downloadZip"); btn.textContent="Menyiapkan ZIP..."; btn.disabled=true;
+ try{
+  const files=[];
+  for(const name of ZIP_FILES){
+   const res=await fetch(name); if(!res.ok)throw new Error(name+" HTTP "+res.status);
+   files.push({name,data:new Uint8Array(await res.arrayBuffer())});
+  }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(buildZip(files));
+  a.download="scopeguard-1.0.2.zip"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  btn.textContent="Download ZIP 1.0.2";
+ }catch(e){ btn.textContent="ZIP gagal, coba lagi"; renderError("Download ZIP gagal: "+e.message); }
+ btn.disabled=false;
+});
+
+$("scope").value=EXAMPLES.wildcard.scope; $("urls").value=EXAMPLES.wildcard.urls; runCheck();
+</script>
+</body>
+</html>

@@ -1,7 +1,28 @@
 # Install ScopeGuard — PC and Android
 
-ScopeGuard needs only Python 3.10+. No other dependencies, no account,
-no external server. Everything runs locally on your own device.
+## No install: public demo
+
+Open https://kevnaighost.github.io/scopeguard/ in any browser.
+Paste a scope and URLs, get the result instantly. No account,
+nothing sent to a server.
+
+Download ZIP: https://github.com/kevnaighost/kevnaighost.github.io/archive/refs/heads/main.zip
+
+## One-line install
+
+PC (Windows, macOS, Linux — Python 3.10+ and Git required):
+
+```bash
+pip install "git+https://github.com/kevnaighost/kevnaighost.github.io.git#subdirectory=scopeguard" && scopeguard web
+```
+
+Termux Android:
+
+```bash
+pkg install -y python git && pip install "git+https://github.com/kevnaighost/kevnaighost.github.io.git#subdirectory=scopeguard" && scopeguard web
+```
+
+Then open `http://127.0.0.1:8765/`.
 
 ## PC — Windows
 
@@ -37,8 +58,8 @@ scopeguard web
 
 ```bash
 pkg update && pkg install python git
-git clone https://github.com/restuwew987-star/restuwew987.github.io.git
-cd restuwew987.github.io/scopeguard
+git clone https://github.com/kevnaighost/kevnaighost.github.io.git
+cd kevnaighost.github.io/scopeguard
 python -m scopeguard web
 ```
 

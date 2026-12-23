@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.2
+
+Big patch release: ScopeGuard is now usable by the public with no install.
+
+- Public browser demo on GitHub Pages:
+  https://kevnaighost.github.io/scopeguard/ — paste a scope (JSON or
+  plain text) and URLs, get in-scope / out-of-scope results instantly.
+  Everything runs in the visitor's browser; nothing is sent to a server.
+- Ready examples (wildcard, API, government, plain text), batch URL
+  check, copy result, download scope.json and SCOPE-GUARD.md from the demo.
+- Downloadable ZIP: the demo's Download ZIP button builds
+  `scopeguard-1.0.2.zip` in the browser from the public files, and the
+  README links the GitHub archive ZIP of the repository.
+- One-line install for PC and Termux Android documented at the top of
+  README and docs/install.md.
+- CLI, local web UI, and Web API v1 unchanged and still supported.
+
 ## 1.0.1
 
 Big patch release (see docs/versioning.md: every patch is a major upgrade).

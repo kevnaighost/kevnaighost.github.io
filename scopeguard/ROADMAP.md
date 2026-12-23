@@ -13,8 +13,9 @@
 
 ## Next
 
-- 1.0.2 (next big patch): report/checklist/guard pages in the web UI,
-  scope file upload/download, and HackerOne/Bugcrowd scope import helpers.
+- 1.0.3 (next big patch): report/checklist/guard pages in the public demo
+  and local web UI, scope file upload, and HackerOne/Bugcrowd scope
+  import helpers.
 - Mobile app, IP range, and cloud asset scope notes.
 - More Indonesian and English examples.
 - Signed releases when the project has regular users.

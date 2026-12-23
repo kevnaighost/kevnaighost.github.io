@@ -85,6 +85,6 @@ def test_history_append_and_read(tmp_path):
     assert len(rows) == 1 and rows[0]["in_scope"] is True and "time" in rows[0]
 
 
-def test_version_is_101():
+def test_version_is_102():
     import scopeguard
-    assert scopeguard.__version__ == "1.0.1"
+    assert scopeguard.__version__ == "1.0.2"
